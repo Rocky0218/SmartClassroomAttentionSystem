@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AURA - Intelligent Attention & Meeting Analytics</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Background Animated Gradients -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+  <div class="bg-glow bg-glow-3"></div>
+
+  <div class="app-container">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar glass">
+      <div class="brand">
+        <div class="logo-icon">
+          <i data-lucide="eye" class="pulse-icon"></i>
+        </div>
+        <div>
+          <h2>AURA</h2>
+          <span>ATTENTION MONITOR</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" id="btn-dashboard">
+          <i data-lucide="layout-dashboard"></i> Dashboard
+        </button>
+        <button class="nav-item" id="btn-meeting-mode">
+          <i data-lucide="video"></i> Meeting Mode
+        </button>
+        <button class="nav-item" id="btn-settings">
+          <i data-lucide="settings"></i> Configurations
+        </button>
+      </nav>
+
+      <!-- Connection Status Widget -->
+      <div class="status-widget glass">
+        <div class="status-header">
+          <span>Backend API</span>
+          <span class="status-indicator offline" id="api-status-dot"></span>
+        </div>
+        <p id="api-status-text">Standalone (Local Cache)</p>
+        <div class="input-group">
+          <input type="text" id="api-url-input" value="http://localhost:8000" placeholder="http://localhost:8000">
+          <button id="btn-connect" class="glass-btn">Connect</button>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <p>Aura Monitor v1.0.0</p>
+        <p>Google DeepMind Partner</p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      
+      <!-- Top Bar -->
+      <header class="top-header">
+        <div class="header-info">
+          <h1 id="page-title">Attention Dashboard</h1>
+          <p id="page-subtitle">Real-time attention and drowsiness detection</p>
+        </div>
+        <div class="session-controls">
+          <button id="btn-start-session" class="btn btn-primary">
+            <i data-lucide="play"></i> Start Session
+          </button>
+          <button id="btn-stop-session" class="btn btn-danger hidden">
+            <i data-lucide="square"></i> End Session
+          </button>
+        </div>
+      </header>
+
+      <!-- Dashboard View -->
+      <div class="view-pane active" id="dashboard-view">
+        <div class="grid-layout">
+          
+          <!-- Live Video Feed Container -->
+          <div class="card feed-card glass col-span-2">
+            <div class="card-header">
+              <h3><i data-lucide="camera" class="header-icon"></i> Live Feed Monitor</h3>
+              <div class="badge-container">
+                <span class="badge badge-pulse" id="mode-badge">Webcam Mode</span>
+                <span class="badge" id="face-count-badge">No Face Detected</span>
+              </div>
+            </div>
+            <div class="video-container">
+              <div class="loading-overlay" id="loading-overlay">
+                <div class="spinner"></div>
+                <p>Initializing MediaPipe FaceMesh...</p>
+              </div>
+              <video id="webcam-video" autoplay playsinline muted></video>
+              <canvas id="overlay-canvas"></canvas>
+              <!-- Screen share status indicator overlay -->
+              <div class="screen-share-overlay hidden" id="screen-share-overlay">
+                <div class="screen-share-status">
+                  <i data-lucide="monitor" class="pulse-icon"></i>
+                  <span>Monitoring Screen Share Stream</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Attention Meter Panels -->
+          <div class="card metrics-card glass col-span-1">
+            <div class="card-header">
+              <h3><i data-lucide="activity" class="header-icon"></i> Biometric Meters</h3>
+            </div>
+            
+            <div class="meters-container">
+              <!-- EAR Meter -->
+              <div class="meter-group">
+                <div class="meter-info">
+                  <span>Eye Aspect Ratio (EAR)</span>
+                  <strong id="val-ear">0.00</strong>
+                </div>
+                <div class="progress-bar-bg">
+                  <div class="progress-bar-fill fill-cyan" id="fill-ear" style="width: 0%"></div>
+                </div>
+                <div class="meter-limits">
+                  <span>Closed (&lt;0.20)</span>
+                  <span>Normal</span>
+                </div>
+              </div>
+
+              <!-- MAR Meter -->
+              <div class="meter-group">
+                <div class="meter-info">
+                  <span>Mouth Aspect Ratio (MAR)</span>
+                  <strong id="val-mar">0.00</strong>
+                </div>
+                <div class="progress-bar-bg">
+                  <div class="progress-bar-fill fill-purple" id="fill-mar" style="width: 0%"></div>
+                </div>
+                <div class="meter-limits">
+                  <span>Normal</span>
+                  <span>Yawn (&gt;0.55)</span>
+                </div>
+              </div>
+
+              <!-- Yaw Meter -->
+              <div class="meter-group">
+                <div class="meter-info">
+                  <span>Head Yaw (Rotation)</span>
+                  <strong id="val-yaw">0°</strong>
+                </div>
+                <div class="progress-bar-bg">
+                  <div class="progress-bar-fill fill-blue" id="fill-yaw" style="width: 0%"></div>
+                </div>
+                <div class="meter-limits">
+                  <span>Centered</span>
+                  <span>Distracted (&gt;22°)</span>
+                </div>
+              </div>
+
+              <!-- Current State Glow Badge -->
+              <div class="state-glow-box glass-inset" id="state-glow-container">
+                <span class="state-title">CURRENT STATUS</span>
+                <span class="state-label status-attentive" id="val-status">STANDBY</span>
+                <span class="state-desc" id="val-status-desc">Press "Start Session" to begin</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts and Analytics Grid Row -->
+          <div class="card chart-card glass col-span-2">
+            <div class="card-header">
+              <h3><i data-lucide="trending-up" class="header-icon"></i> Real-time Attention Index</h3>
+              <span class="text-sub">Rolling 60-second score</span>
+            </div>
+            <div class="chart-container">
+              <canvas id="attention-timeline-chart"></canvas>
+            </div>
+          </div>
+
+          <div class="card chart-card glass col-span-1">
+            <div class="card-header">
+              <h3><i data-lucide="pie-chart" class="header-icon"></i> State Allocation</h3>
+            </div>
+            <div class="chart-container flex-center">
+              <canvas id="attention-pie-chart"></canvas>
+            </div>
+          </div>
+
+          <!-- Multi-Face Grid (Meeting Mode) -->
+          <div class="card list-card glass col-span-3 hidden" id="meeting-grid-card">
+            <div class="card-header">
+              <h3><i data-lucide="users" class="header-icon"></i> Meeting Participants & Engagement</h3>
+              <span class="badge" id="meeting-attendance">0 Active Participants</span>
+            </div>
+            <div class="table-container">
+              <table class="grid-table" id="meeting-participants-table">
+                <thead>
+                  <tr>
+                    <th>Face ID</th>
+                    <th>Engagement Score</th>
+                    <th>Attentive Time</th>
+                    <th>Distracted Time</th>
+                    <th>Sleepy Time</th>
+                    <th>Current Status</th>
+                  </tr>
+                </thead>
+                <tbody id="meeting-participants-body">
+                  <tr class="placeholder-row">
+                    <td colspan="6">No participants detected. Switch to Screen Share mode.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Session Log / History table -->
+          <div class="card list-card glass col-span-3">
+            <div class="card-header">
+              <h3><i data-lucide="list-video" class="header-icon"></i> Session Event Logs</h3>
+              <div class="log-actions">
+                <button id="btn-export-csv" class="glass-btn"><i data-lucide="download"></i> Export CSV</button>
+                <button id="btn-export-pdf" class="glass-btn"><i data-lucide="file-text"></i> PDF Summary</button>
+              </div>
+            </div>
+            <div class="table-container">
+              <table class="log-table" id="session-log-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Face Profile</th>
+                    <th>Status</th>
+                    <th>Confidence</th>
+                    <th>EAR (Eyes)</th>
+                    <th>MAR (Mouth)</th>
+                    <th>Yaw (Head)</th>
+                  </tr>
+                </thead>
+                <tbody id="session-log-body">
+                  <tr class="placeholder-row">
+                    <td colspan="7">No session active. Records will appear here.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Configurations View -->
+      <div class="view-pane" id="settings-view">
+        <div class="card settings-card glass max-w-2xl">
+          <div class="card-header">
+            <h3><i data-lucide="sliders" class="header-icon"></i> Algorithm Thresholds</h3>
+            <p>Customize the sensitivity parameters of the attention detection neural model.</p>
+          </div>
+          
+          <div class="settings-body">
+            <div class="slider-group">
+              <label for="slider-ear">
+                <span>Eye Aspect Ratio (EAR) Threshold</span>
+                <span class="slider-value" id="lbl-slider-ear">0.20</span>
+              </label>
+              <input type="range" id="slider-ear" min="0.10" max="0.30" step="0.01" value="0.20">
+              <span class="help-text">Triggers "Sleepy" status if value falls below this limit.</span>
+            </div>
+
+            <div class="slider-group">
+              <label for="slider-mar">
+                <span>Mouth Aspect Ratio (MAR) Threshold</span>
+                <span class="slider-value" id="lbl-slider-mar">0.55</span>
+              </label>
+              <input type="range" id="slider-mar" min="0.35" max="0.75" step="0.01" value="0.55">
+              <span class="help-text">Triggers "Sleepy" status (yawning) if value exceeds this limit.</span>
+            </div>
+
+            <div class="slider-group">
+              <label for="slider-yaw">
+                <span>Head Yaw Threshold (Degrees)</span>
+                <span class="slider-value" id="lbl-slider-yaw">22°</span>
+              </label>
+              <input type="range" id="slider-yaw" min="10" max="45" step="1" value="22">
+              <span class="help-text">Triggers "Distracted" status if face rotation goes past this angle.</span>
+            </div>
+
+            <div class="slider-group">
+              <label for="slider-smoothing">
+                <span>Temporal Smoothing Window (Frames)</span>
+                <span class="slider-value" id="lbl-slider-smoothing">7</span>
+              </label>
+              <input type="range" id="slider-smoothing" min="3" max="21" step="2" value="7">
+              <span class="help-text">Size of the majority-voting history to prevent frame-to-frame alert flickering.</span>
+            </div>
+
+            <div class="toggle-group">
+              <div class="toggle-info">
+                <span>Use Secondary CNN Inference</span>
+                <p>Verify prediction states using the loaded CNN model model (`attention_model.h5`) on the backend server.</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="chk-use-cnn">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <button id="btn-save-settings" class="btn btn-primary">Save Settings</button>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Notification Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- ES Module Application JavaScript -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
